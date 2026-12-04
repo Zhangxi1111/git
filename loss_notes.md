@@ -1,36 +1,41 @@
 # 损失函数说明
 
-总损失由 MSE 损失项和加权物理损失项组成，计算公式为：
+总损失为 MSE 损失加上加权物理损失。
 
 ```text
 total_loss = mse_loss + physics_weight * physics_loss
 ```
 
-当物理损失为零或物理损失权重为零时，总损失等于 MSE 损失。
-
 ## 参数说明
 
 `calculate_loss(mse_loss, physics_loss, physics_weight=0.2)`
 
-- `mse_loss`：均方误差（MSE）损失项。
-- `physics_loss`：物理约束损失项。
-- `physics_weight`（可选，默认值为 `0.2`）：物理损失项权重，用于控制物理损失在总损失中的占比。
-  - 允许传入有限的非负实数（如 `0`、`0.0`、`0.2`、`1`、`Fraction(1, 2)` 等）。
-  - 传入负数、`NaN` 或正负无穷大（`inf` / `-inf`）时，将抛出 `ValueError`。
-  - 传入布尔值（`True` / `False`）或其他非实数类型（如 `None`、字符串、复数）时，将抛出 `TypeError`。
+- `mse_loss` 为均方误差（MSE）损失项。
+- `physics_loss` 为物理约束损失项。
+- `physics_weight` 为可选权重，默认值为浮点数 `0.2`，支持位置参数和关键字参数。
+
+权重须为有限且非负的 `numbers.Real`（如 `int`、`float`、`Fraction`，布尔值除外）或 `Decimal`。负数、`NaN` 和正负无穷大的权重会触发 `ValueError`。布尔值、`None`、字符串、复数等类型会触发 `TypeError`。
+
+`Decimal` 通过 `is_finite()` 检查有限性。`numbers.Real` 权重通过 `0 <= physics_weight < inf` 检查范围，超出浮点表示范围的非负整数和 `Fraction` 也可通过验证。
+
+损失项的有效性由调用方保证，参与算术运算的值须在原类型下兼容。零权重仍按原公式计算。在浮点运算中，零权重乘以有限的物理损失得到零，乘以 `NaN` 或正负无穷大得到 `NaN`。
 
 ## 使用示例
 
 ```python
+from decimal import Decimal
+
 from git_lesson01 import calculate_loss
 
-# 1. 使用默认权重（0.2），兼容原有两参数调用方式
+# 使用默认权重
 loss_default = calculate_loss(2.0, 3.0)  # 2.6
 
-# 2. 自定义物理损失权重（支持位置参数和关键字参数）
+# 以位置参数或关键字参数指定权重
 loss_positional = calculate_loss(2.0, 3.0, 0.5)  # 3.5
 loss_keyword = calculate_loss(2.0, 3.0, physics_weight=0.5)  # 3.5
 
-# 3. 将物理损失权重设为 0（仅保留 MSE 损失项）
+# 有限物理损失配合零权重
 loss_zero_weight = calculate_loss(2.0, 3.0, physics_weight=0.0)  # 2.0
+
+loss_decimal = calculate_loss(Decimal("2"), Decimal("3"), Decimal("0.5"))  # Decimal("3.5")
 ```
